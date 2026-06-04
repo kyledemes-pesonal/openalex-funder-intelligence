@@ -1,0 +1,12 @@
+{
+  "name": "openalex-funder-intelligence",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Wellcome-branded funder intelligence dashboard powered by the live OpenAlex API.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

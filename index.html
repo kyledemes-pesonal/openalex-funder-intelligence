@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Funder Intelligence &mdash; Powered by OpenAlex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#000018; --bg2:#0c0c28; --panel:#13132f; --panel2:#1b1b3d;
+    --line:#2a2a4d; --yellow:#ffe500; --text:#ffffff; --muted:#a3a3c2; --muted2:#6f6f93;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,-apple-system,Segoe UI,Arial,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5}
+  a{color:var(--yellow)}
+
+  /* header */
+  header{border-bottom:1px solid var(--line);background:linear-gradient(180deg,#000018 0%,#05051c 100%);position:sticky;top:0;z-index:30;backdrop-filter:blur(6px)}
+  .header-inner{max-width:1280px;margin:0 auto;padding:16px 28px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:16px;flex:1;min-width:240px}
+  .brand .oa-logo{height:28px;width:auto;display:block}
+  .brand .divider{width:1px;height:32px;background:var(--line)}
+  .brand .wl-logo{height:28px;width:auto;display:block}
+  .powered{font-size:11.5px;color:var(--muted2);letter-spacing:.04em;text-transform:uppercase;font-weight:500}
+  .controls{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+
+  .tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:4px}
+  .tab{background:none;border:none;color:var(--muted);font-family:inherit;font-size:13.5px;font-weight:600;padding:8px 15px;border-radius:8px;cursor:pointer;white-space:nowrap}
+  .tab.active{background:var(--yellow);color:#0a0a18}
+
+  .modetoggle{display:flex;flex-direction:column;gap:4px}
+  .mt-label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2);font-weight:600}
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg-btn{background:var(--panel);border:none;color:var(--muted);font-family:inherit;font-size:12.5px;font-weight:600;padding:8px 13px;cursor:pointer;white-space:nowrap}
+  .seg-btn.active{background:var(--panel2);color:var(--yellow)}
+  .seg-btn+.seg-btn{border-left:1px solid var(--line)}
+
+  main{max-width:1280px;margin:0 auto;padding:0 28px 80px}
+
+  /* selector */
+  .selector{display:flex;flex-direction:column;gap:6px}
+  .selector label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  select{appearance:none;background:var(--panel2) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='%23ffe500' viewBox='0 0 16 16'><path d='M8 11L3 6h10z'/></svg>") no-repeat right 14px center;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:13px 40px 13px 16px;font-size:15px;font-family:inherit;font-weight:500;cursor:pointer;width:100%}
+  select:focus{outline:none;border-color:var(--yellow)}
+  .pick{padding-top:30px;max-width:560px}
+
+  /* hero */
+  .hero{padding:46px 0 34px;border-bottom:1px solid var(--line);margin-bottom:30px}
+  .hero .eyebrow{color:var(--yellow);font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:12px;margin-bottom:14px}
+  .hero h1{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(32px,5vw,60px);line-height:1.02;letter-spacing:-.02em;margin:0 0 8px}
+  .hero .sub{display:flex;gap:28px;flex-wrap:wrap;margin-top:22px}
+  .hero .stat{display:flex;flex-direction:column}
+  .hero .stat .v{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:25px;color:var(--yellow)}
+  .hero .stat .l{font-size:12px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-top:2px}
+
+  /* grid */
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:22px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px 20px;display:flex;flex-direction:column;min-height:200px;position:relative;overflow:hidden}
+  .panel.span6{grid-column:span 6}
+  .panel .head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .panel h2{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:17px;margin:0 0 3px;letter-spacing:-.01em}
+  .panel .desc{font-size:12.5px;color:var(--muted);margin:0 0 16px}
+  .oa-link{flex:0 0 auto;font-size:11px;font-weight:600;color:var(--muted2);text-decoration:none;border:1px solid var(--line);border-radius:7px;padding:5px 9px;white-space:nowrap;opacity:0;transition:opacity .15s,color .15s,border-color .15s}
+  .panel:hover .oa-link{opacity:1}
+  .oa-link:hover{color:var(--yellow);border-color:var(--yellow)}
+  .panel .chart-wrap{position:relative;flex:1;min-height:230px}
+  .panel.span6 .chart-wrap{min-height:230px}
+
+  /* completeness tiles */
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .tile{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:15px 16px}
+  .tile .pct{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:30px;line-height:1;color:var(--yellow)}
+  .tile .lbl{font-size:11.5px;color:var(--muted);margin-top:7px;letter-spacing:.03em}
+  .tile .bar{height:6px;border-radius:4px;background:var(--line);margin-top:11px;overflow:hidden}
+  .tile .bar > i{display:block;height:100%;background:var(--yellow);border-radius:4px;transition:width .6s ease}
+  .tile.full{grid-column:span 2;background:transparent;border:none;padding:0 2px}
+  .tile.full .pct{color:var(--text);font-size:34px}
+  .tile.full .lbl{font-size:12.5px}
+
+  /* states */
+  .state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--muted2);gap:10px;min-height:200px}
+  .state .msg{font-size:13.5px;max-width:280px;color:var(--muted)}
+  .spinner{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--yellow);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:16px}
+  .legend .li{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+  .legend .sw{width:11px;height:11px;border-radius:3px;flex:0 0 auto}
+  .legend .li b{color:var(--text);font-weight:600}
+
+  /* compare */
+  .compare-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:42px 0 22px}
+  .cmp-title{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(28px,4vw,46px);letter-spacing:-.02em;margin:0 0 8px}
+  .cmp-sub{color:var(--muted);font-size:14px;margin:0;max-width:560px}
+  .compare-head .selector{min-width:320px}
+  .cmp-progress{margin:18px 0 6px}
+  .cmp-progress .pbar{height:7px;background:var(--line);border-radius:5px;overflow:hidden}
+  .cmp-progress .pbar > i{display:block;height:100%;width:0;background:var(--yellow);border-radius:5px;transition:width .25s ease}
+  .cmp-progress .ptxt{font-size:12px;color:var(--muted);margin-top:8px;letter-spacing:.03em}
+  .cmp-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px;margin-top:14px}
+  .cmp-note{font-size:12.5px;color:var(--muted2);margin:0 0 14px}
+  .cmp-chartwrap{position:relative;width:100%}
+
+  footer{max-width:1280px;margin:0 auto;padding:30px 28px 60px;color:var(--muted2);font-size:12.5px;border-top:1px solid var(--line)}
+  footer a{text-decoration:none}
+
+  .splash{text-align:center;padding:80px 20px;color:var(--muted)}
+  .splash .big{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(28px,4vw,44px);color:var(--text);letter-spacing:-.02em;margin-bottom:14px}
+  .splash p{max-width:520px;margin:0 auto;font-size:15px}
+
+  @media(max-width:1000px){.panel.span6{grid-column:span 6}}
+  @media(max-width:680px){
+    .header-inner{padding:12px 18px}
+    main{padding:0 18px 60px}
+    .grid{grid-template-columns:1fr}
+    .panel.span6{grid-column:span 1}
+    .controls{width:100%}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <svg class="oa-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2700 650" aria-label="OpenAlex">
+        <g transform="translate(0, 81)">
+          <path fill="#ffffff" d="M 60.60 472.92 Q 44.31 461.94 39.89 458.09 Q 28.22 447.93 17.66 431.33 Q 9.41 418.37 5.66 402.53 Q 2.49 389.14 1.91 385.50 Q -0.33 371.35 1.97 356.64 Q 2.47 353.49 6.99 335.01 Q 7.31 333.67 8.90 329.03 Q 9.92 326.04 11.17 323.22 Q 14.92 314.76 20.80 306.36 C 28.11 295.93 34.54 288.17 44.59 280.59 Q 54.19 273.35 62.06 268.85 Q 64.95 267.20 71.68 264.39 Q 73.63 263.58 74.43 263.52 Q 74.74 263.11 74.74 263.11 Q 86.53 259.60 100.17 256.75 Q 101.46 255.95 102.05 255.76 Q 116.24 255.04 128.54 248.31 Q 144.46 239.58 153.08 223.88 Q 153.85 222.30 154.20 221.59 Q 154.93 219.80 155.48 219.27 Q 166.05 195.09 156.16 170.63 Q 155.30 168.49 154.43 165.13 Q 154.55 164.51 154.26 163.80 Q 152.69 159.90 151.93 157.79 Q 151.03 155.32 150.14 151.63 Q 149.67 149.69 147.26 139.70 Q 145.37 131.83 144.96 127.67 Q 143.62 114.01 145.11 105.04 Q 147.16 92.64 150.35 81.07 Q 152.39 73.66 156.14 65.62 Q 158.89 59.71 164.01 52.48 Q 170.55 43.23 173.15 40.14 C 181.01 30.76 191.28 23.41 201.23 16.98 Q 208.92 12.02 221.00 7.86 Q 223.78 6.90 237.13 3.77 Q 247.52 1.33 253.51 1.03 Q 265.67 0.41 274.50 1.91 Q 278.68 2.62 295.50 6.78 C 310.80 10.56 324.20 19.38 336.63 29.63 C 346.71 37.95 355.29 49.73 361.92 61.05 Q 366.36 68.64 369.85 80.15 Q 370.03 80.77 371.96 88.86 Q 373.32 94.60 373.57 95.60 Q 376.98 109.50 375.93 123.57 C 375.24 132.80 372.29 144.14 370.07 152.59 Q 367.84 161.06 363.27 169.92 Q 363.32 171.53 362.63 173.60 Q 357.23 189.96 360.19 205.26 Q 363.35 221.56 373.85 233.96 Q 386.08 248.42 405.57 253.89 Q 410.04 255.97 415.33 255.92 Q 426.34 257.95 438.96 261.29 Q 445.80 263.10 452.55 266.14 Q 458.52 268.84 465.04 273.20 C 473.50 278.87 482.52 285.32 489.33 293.42 Q 497.17 302.74 503.59 313.15 Q 509.19 322.23 512.73 334.02 Q 513.58 336.86 516.36 348.82 Q 518.52 358.08 518.93 363.84 Q 519.91 377.75 517.13 390.49 Q 514.13 404.26 511.67 411.72 Q 507.96 422.93 501.63 432.39 Q 496.78 439.63 491.92 445.91 Q 488.09 450.85 479.67 458.42 Q 475.48 462.19 461.42 471.56 Q 460.04 472.49 457.11 473.91 Q 455.15 474.87 452.77 476.19 Q 452.05 476.59 451.37 476.85 Q 446.57 478.68 445.63 479.03 Q 442.36 480.27 439.79 480.91 Q 437.86 481.39 425.86 484.31 Q 417.34 486.38 411.79 486.81 Q 399.03 487.81 389.27 486.09 Q 379.21 484.32 364.00 480.14 Q 363.34 479.96 358.82 478.24 Q 358.11 478.13 358.11 478.13 Q 357.56 477.73 357.56 477.73 Q 356.98 477.30 356.98 477.30 Q 356.25 477.30 355.42 476.93 Q 347.32 473.27 339.01 467.50 C 329.25 460.72 321.00 454.24 313.79 444.76 Q 307.98 437.11 305.19 432.82 Q 297.59 421.10 294.24 409.79 Q 292.55 404.07 289.04 388.00 Q 285.69 372.72 288.89 355.02 Q 289.61 351.05 292.94 337.44 Q 295.50 326.96 300.42 317.56 Q 304.45 309.86 305.36 306.64 Q 307.96 297.40 307.88 291.78 Q 307.64 274.75 298.44 262.54 Q 290.27 251.70 278.04 246.72 Q 265.56 241.63 252.34 243.81 Q 238.83 246.05 228.62 254.93 C 217.16 264.90 210.85 280.10 212.37 295.20 Q 213.44 305.81 217.39 312.96 Q 222.57 322.34 225.04 330.48 Q 229.87 346.46 232.04 360.70 Q 232.75 365.36 232.55 375.25 Q 232.42 381.68 230.63 389.66 Q 227.41 404.01 226.09 408.60 Q 222.67 420.46 215.94 430.97 Q 213.46 434.86 206.54 444.29 C 198.88 454.72 189.11 461.95 178.61 469.10 Q 172.45 473.31 164.57 476.91 Q 163.66 477.33 163.37 477.24 Q 162.91 477.11 162.67 477.55 Q 162.43 477.78 162.43 477.78 Q 157.84 479.98 139.97 484.24 Q 123.67 488.13 110.19 486.99 Q 102.63 486.34 94.97 484.51 Q 82.02 481.40 79.95 480.85 Q 79.47 480.73 73.70 478.93 Q 73.52 478.62 73.52 478.62 Q 73.39 478.48 73.39 478.48 L 66.88 476.09 Q 66.29 475.16 65.27 475.22 Q 64.55 474.83 64.55 474.83 Q 64.21 474.21 63.33 474.24 Q 62.62 473.80 62.62 473.80 Q 62.37 473.26 61.36 473.18 Q 60.60 472.92 60.60 472.92 Z"/>
+        </g>
+        <text x="585" y="500" font-family="'Space Grotesk',Inter,system-ui,arial,sans-serif" font-size="450" font-weight="600" fill="#ffffff">OpenAlex</text>
+      </svg>
+      <span class="divider"></span>
+      <svg class="wl-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 90" aria-label="Wellcome">
+        <text x="0" y="68" font-family="'Space Grotesk',Inter,system-ui,arial,sans-serif" font-size="78" font-weight="700" letter-spacing="-2" fill="#ffe500">wellcome</text>
+      </svg>
+      <span class="powered">Funder&nbsp;Intelligence</span>
+    </div>
+    <div class="controls">
+      <div class="tabs">
+        <button class="tab active" data-tab="profile">Funder profile</button>
+        <button class="tab" data-tab="compare">Compare funders</button>
+      </div>
+      <div class="modetoggle" title="Direct = awards ingested straight from the funder's own data. All sources also counts Crossref-derived grant mentions, which usually carry sparser metadata.">
+        <span class="mt-label">Award source</span>
+        <div class="seg">
+          <button class="seg-btn active" data-mode="direct">Direct from funder</button>
+          <button class="seg-btn" data-mode="all">All sources</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ============ PROFILE TAB ============ -->
+  <section id="tab-profile" class="tabpane">
+    <div class="pick">
+      <div class="selector">
+        <label for="funder">Select a funder</label>
+        <select id="funder"><option value="">&mdash; Choose a funder &mdash;</option></select>
+      </div>
+    </div>
+
+    <div id="hero-wrap"></div>
+    <div class="splash" id="splash">
+      <div class="big">Funder data, at a glance.</div>
+      <p>Select one of 33 health-research funders to see how richly their grants and outputs are represented in OpenAlex &mdash; live from the public API.</p>
+    </div>
+
+    <div class="grid" id="grid" style="display:none">
+      <section class="panel span6" id="p-completeness">
+        <div class="head"><div><h2>Grant metadata completeness</h2><p class="desc"></p></div><a class="oa-link" target="_blank" rel="noopener">View on OpenAlex &#8599;</a></div>
+        <div class="body"></div>
+      </section>
+      <section class="panel span6" id="p-fundingtype">
+        <div class="head"><div><h2>Funding type</h2><p class="desc">Breakdown of award types (grants, fellowships, &hellip;).</p></div><a class="oa-link" target="_blank" rel="noopener">View on OpenAlex &#8599;</a></div>
+        <div class="body"><div class="chart-wrap"><canvas></canvas></div></div>
+      </section>
+      <section class="panel span6" id="p-topics">
+        <div class="head"><div><h2>Top research topics</h2><p class="desc">Most common topics among funded outputs.</p></div><a class="oa-link" target="_blank" rel="noopener">View on OpenAlex &#8599;</a></div>
+        <div class="body"><div class="chart-wrap"><canvas></canvas></div></div>
+      </section>
+      <section class="panel span6" id="p-institutions">
+        <div class="head"><div><h2>Top institutions funded</h2><p class="desc">Organizations most represented in funded outputs.</p></div><a class="oa-link" target="_blank" rel="noopener">View on OpenAlex &#8599;</a></div>
+        <div class="body"><div class="chart-wrap"><canvas></canvas></div></div>
+      </section>
+      <section class="panel span6" id="p-oa">
+        <div class="head"><div><h2>Open access of outputs</h2><p class="desc">OA status of works acknowledging this funder.</p></div><a class="oa-link" target="_blank" rel="noopener">View on OpenAlex &#8599;</a></div>
+        <div class="body"><div class="chart-wrap"><canvas></canvas></div><div class="legend"></div></div>
+      </section>
+      <section class="panel span6" id="p-cofunders">
+        <div class="head"><div><h2>Top co-funders</h2><p class="desc">Funders most often credited alongside this one.</p></div><a class="oa-link" target="_blank" rel="noopener">View on OpenAlex &#8599;</a></div>
+        <div class="body"><div class="chart-wrap"><canvas></canvas></div></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ============ COMPARE TAB ============ -->
+  <section id="tab-compare" class="tabpane" style="display:none">
+    <div class="compare-head">
+      <div>
+        <h1 class="cmp-title">Compare all 33 funders</h1>
+        <p class="cmp-sub">How does each funder&rsquo;s data look in OpenAlex? Pick a measure to rank every funder side by side.</p>
+      </div>
+      <div class="selector">
+        <label for="measure">Measure</label>
+        <select id="measure"></select>
+      </div>
+    </div>
+    <div id="cmp-progress" class="cmp-progress" style="display:none"><div class="pbar"><i></i></div><div class="ptxt">Loading&hellip;</div></div>
+    <div class="cmp-card">
+      <p class="cmp-note" id="cmp-note"></p>
+      <div class="cmp-chartwrap"><canvas id="cmp-canvas"></canvas></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Data: <a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a> public API (live, client-side). Design inspired by the Wellcome brand. Built for OpenAlex funder-data outreach.
+</footer>
+
+<script>
+"use strict";
+const API = "https://api.openalex.org";
+const UI  = "https://openalex.org";
+const MT  = "mailto=kyle@ourresearch.org";
+
+const FUNDERS = [
+  {name:"A*STAR", short:"A*STAR", country:"Singapore", id:"F4320320696"},
+  {name:"AMED — Japan Agency for Medical Research and Development", short:"AMED", country:"Japan", id:"F4320311405"},
+  {name:"Bill & Melinda Gates Foundation", short:"Gates Foundation", country:"United States", id:"F4320306137"},
+  {name:"Canadian Institutes of Health Research (CIHR)", short:"CIHR", country:"Canada", id:"F4320334506"},
+  {name:"Chan Zuckerberg Initiative", short:"CZI", country:"United States", id:"F4320315474"},
+  {name:"Chinese Academy of Medical Sciences (CAMS)", short:"CAMS", country:"China", id:"F4320323137"},
+  {name:"Department of Biotechnology (DBT)", short:"DBT (India)", country:"India", id:"F4320320717"},
+  {name:"Deutsche Forschungsgemeinschaft (DFG)", short:"DFG", country:"Germany", id:"F4320320879"},
+  {name:"EDCTP", short:"EDCTP", country:"Europe / Africa", id:"F4320338462"},
+  {name:"EMBL", short:"EMBL", country:"Multilateral", id:"F4320314023"},
+  {name:"European Research Council (ERC)", short:"ERC", country:"Europe", id:"F4320334678"},
+  {name:"European Commission", short:"European Commission", country:"Europe", id:"F4320320300"},
+  {name:"FAPESP", short:"FAPESP", country:"Brazil", id:"F4320320997"},
+  {name:"Health Research Council of New Zealand", short:"HRC New Zealand", country:"New Zealand", id:"F4320334749"},
+  {name:"Indian Council of Medical Research (ICMR)", short:"ICMR", country:"India", id:"F4320320720"},
+  {name:"INSERM", short:"INSERM", country:"France", id:"F4320320893"},
+  {name:"Institut Pasteur", short:"Institut Pasteur", country:"France", id:"F4320322141"},
+  {name:"KHIDI", short:"KHIDI", country:"Korea", id:"F4320322107"},
+  {name:"Medical Research Council (MRC)", short:"MRC (UK)", country:"United Kingdom", id:"F4320334626"},
+  {name:"NHMRC", short:"NHMRC", country:"Australia", id:"F4320334705"},
+  {name:"National Institutes of Health (NIH)", short:"NIH", country:"United States", id:"F4320332161"},
+  {name:"National Institute for Health and Care Research (NIHR)", short:"NIHR", country:"United Kingdom", id:"F4320319990"},
+  {name:"National Science Foundation (NSF)", short:"NSF", country:"United States", id:"F4320306076"},
+  {name:"National Natural Science Foundation of China (NSFC)", short:"NSFC", country:"China", id:"F4320321001"},
+  {name:"Novo Nordisk Foundation", short:"Novo Nordisk", country:"Denmark", id:"F4320325957"},
+  {name:"Research Council of Norway", short:"Research Council Norway", country:"Norway", id:"F4320323299"},
+  {name:"Swiss National Science Foundation (SNSF)", short:"SNSF", country:"Switzerland", id:"F4320320924"},
+  {name:"Science for Africa Foundation", short:"Science for Africa", country:"Africa", id:"F139382669"},
+  {name:"South African Medical Research Council (SAMRC)", short:"SAMRC", country:"South Africa", id:"F4320320672"},
+  {name:"Swedish Research Council (Vetenskapsrådet)", short:"Swedish Research Council", country:"Sweden", id:"F4320322581"},
+  {name:"World Health Organization (WHO)", short:"WHO", country:"Switzerland", id:"F4320307856"},
+  {name:"Wellcome Trust", short:"Wellcome Trust", country:"United Kingdom", id:"F4320311904"},
+  {name:"ZonMw", short:"ZonMw", country:"Netherlands", id:"F4320321007"}
+].sort((a,b)=>a.name.localeCompare(b.name));
+
+const OA_COLORS={gold:"#f1c40f",green:"#27ae60",hybrid:"#e67e22",bronze:"#cd7f32",closed:"#7f8c8d",diamond:"#5dade2"};
+const OA_LABELS={gold:"Gold",green:"Green",hybrid:"Hybrid",bronze:"Bronze",closed:"Closed",diamond:"Diamond"};
+const YELLOW="#ffe500", GOLDBAR="#c9b400";
+const METRIC_FILTER={amount:"amount:%3E0",pi:"lead_investigator.family_name:!null",inst:"institution_awarded.id:!null",start:"start_year:%3E1900"};
+
+// ---- state ----
+let MODE="direct";            // "direct" | "all"
+let RUN=0, CMPRUN=0;
+let currentFunder=null, activeTab="profile";
+const charts={};
+const provCache={};           // id -> {directKeys, directTotal, crossrefTotal, total}
+const numCache={direct:{},all:{}}; // mode -> metric -> id -> count
+
+// ---- api ----
+async function api(path){
+  const url=API+path+(path.includes("?")?"&":"?")+MT;
+  const r=await fetch(url);
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  return r.json();
+}
+function fmt(n){return n==null?"—":n.toLocaleString("en-US");}
+function pct(part,total){return total>0?Math.round(100*part/total):0;}
+function cap(s){if(!s)return s;s=s.replace(/[_-]+/g," ");return s.charAt(0).toUpperCase()+s.slice(1);}
+function destroyChart(k){if(charts[k]){charts[k].destroy();delete charts[k];}}
+
+// ---- provenance + awards filter helpers ----
+async function getProvenance(id){
+  if(provCache[id]) return provCache[id];
+  const d=await api("/awards?filter=funder.id:"+id+"&group_by=provenance");
+  let directKeys=[],directTotal=0,crossrefTotal=0,total=0;
+  (d.group_by||[]).forEach(x=>{
+    if(x.count<=0) return; total+=x.count;
+    if(x.key.indexOf("crossref")===0) crossrefTotal+=x.count;
+    else {directKeys.push(x.key); directTotal+=x.count;}
+  });
+  return provCache[id]={directKeys,directTotal,crossrefTotal,total};
+}
+// returns awards filter string, or null when MODE=direct and funder has no direct awards
+function awardsFilter(id){
+  let f="funder.id:"+id;
+  if(MODE==="direct"){
+    const p=provCache[id];
+    if(!p||!p.directKeys.length) return null;
+    f+=",provenance:"+p.directKeys.join("%7C");
+  }
+  return f;
+}
+function awardsDenom(id){const p=provCache[id];if(!p)return 0;return MODE==="direct"?p.directTotal:p.total;}
+async function metricCount(id,metric){
+  const c=(numCache[MODE][metric]=numCache[MODE][metric]||{});
+  if(id in c) return c[id];
+  const base=awardsFilter(id);
+  if(base===null) return c[id]=null;
+  const d=await api("/awards?per-page=1&filter="+base+","+METRIC_FILTER[metric]);
+  return c[id]=(d.meta?d.meta.count:null);
+}
+
+// ---- OpenAlex UI deep links ----
+function worksLink(id,dim){return UI+"/works?filter=funders.id:"+id+"&group_by="+dim;}
+function awardsLink(id,group){
+  const f=awardsFilter(id); if(f===null) return null;
+  return UI+"/awards?filter="+f.replace(/%7C/g,"%7C")+(group?("&group_by="+group):"");
+}
+function setLink(panelId,url){
+  const a=document.querySelector("#"+panelId+" .oa-link");
+  if(!a) return;
+  if(url){a.href=url;a.style.display="";} else a.style.display="none";
+}
+
+// ---- panel body helpers ----
+function bodyEl(id){return document.querySelector("#"+id+" .body");}
+function setLoading(id){
+  const b=bodyEl(id);
+  if(id==="p-completeness"){b.innerHTML='<div class="state"><div class="spinner"></div></div>';return;}
+  b.innerHTML='<div class="chart-wrap"><div class="state"><div class="spinner"></div></div></div>'+(id==="p-oa"?'<div class="legend"></div>':'');
+}
+function setEmpty(id,msg){
+  bodyEl(id).innerHTML='<div class="state"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><div class="msg">'+msg+'</div></div>';
+}
+
+// ---- chart builders ----
+function hbar(id,labels,values,color){
+  const b=bodyEl(id);b.innerHTML='<div class="chart-wrap"><canvas></canvas></div>';
+  destroyChart(id);
+  charts[id]=new Chart(b.querySelector("canvas"),{
+    type:"bar",
+    data:{labels,datasets:[{data:values,backgroundColor:color||YELLOW,borderRadius:5,maxBarThickness:22}]},
+    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>" "+fmt(c.parsed.x)}}},
+      scales:{x:{grid:{color:"#23234a"},ticks:{color:"#8d8db0",font:{size:11}}},
+              y:{grid:{display:false},ticks:{color:"#d8d8ec",font:{size:11.5},crossAlign:"far"}}}}
+  });
+}
+function donut(id,labels,values,colors){
+  const b=bodyEl(id),hasLegend=id==="p-oa";
+  b.innerHTML='<div class="chart-wrap"><canvas></canvas></div>'+(hasLegend?'<div class="legend"></div>':'');
+  destroyChart(id);
+  charts[id]=new Chart(b.querySelector("canvas"),{
+    type:"doughnut",
+    data:{labels,datasets:[{data:values,backgroundColor:colors,borderColor:"#13132f",borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:"60%",
+      plugins:{legend:{display:!hasLegend,position:"right",labels:{color:"#d8d8ec",font:{size:11.5},boxWidth:12,padding:9}},
+        tooltip:{callbacks:{label:c=>" "+c.label+": "+fmt(c.parsed)+" ("+pct(c.parsed,values.reduce((a,x)=>a+x,0))+"%)"}}}}
+  });
+  if(hasLegend){
+    const total=values.reduce((a,x)=>a+x,0);
+    b.querySelector(".legend").innerHTML=labels.map((l,i)=>'<span class="li"><span class="sw" style="background:'+colors[i]+'"></span>'+l+' <b>'+pct(values[i],total)+'%</b></span>').join("");
+  }
+}
+
+// ---- profile panel renderers ----
+async function renderCompleteness(f,run){
+  const id="p-completeness";
+  setLink(id,awardsLink(f.id));
+  const denom=awardsDenom(f.id);
+  const srcWord = MODE==="direct" ? "directly ingested from this funder" : "from all sources";
+  document.querySelector("#p-completeness .desc").textContent="Completeness of grant records "+srcWord+".";
+  if(denom===0){
+    setEmpty(id, MODE==="direct"
+      ? "No awards ingested directly from this funder yet — OpenAlex only has Crossref-derived mentions. Switch to “All sources” to include them."
+      : "No grant records integrated in OpenAlex yet for this funder.");
+    return;
+  }
+  try{
+    const [amt,pi,inst,sd]=await Promise.all([metricCount(f.id,"amount"),metricCount(f.id,"pi"),metricCount(f.id,"inst"),metricCount(f.id,"start")]);
+    if(run!==RUN) return;
+    const rows=[{lbl:"have an award amount",v:amt},{lbl:"have a lead investigator",v:pi},{lbl:"have an institution",v:inst},{lbl:"have a start date",v:sd}];
+    let html='<div class="tiles"><div class="tile full"><div class="pct">'+fmt(denom)+'</div><div class="lbl">grant records '+(MODE==="direct"?"(direct from funder)":"(all sources)")+'</div></div>';
+    rows.forEach(r=>{const p=pct(r.v,denom);html+='<div class="tile"><div class="pct">'+p+'%</div><div class="lbl">'+r.lbl+'</div><div class="bar"><i style="width:'+p+'%"></i></div></div>';});
+    bodyEl(id).innerHTML=html+'</div>';
+  }catch(e){if(run===RUN)setEmpty(id,"Could not load grant metadata.");console.error(e);}
+}
+async function renderFundingType(f,run){
+  const id="p-fundingtype";
+  setLink(id,awardsLink(f.id,"funding_type"));
+  const filt=awardsFilter(f.id);
+  if(filt===null){setEmpty(id,"No awards ingested directly from this funder. Switch to “All sources”.");return;}
+  try{
+    const d=await api("/awards?filter="+filt+"&group_by=funding_type");
+    if(run!==RUN) return;
+    const all=d.group_by||[], g=all.filter(x=>x.key!=="unknown"&&x.count>0);
+    if(g.length===0){
+      const tot=all.reduce((a,x)=>a+x.count,0);
+      setEmpty(id,tot>0?"Award records exist, but none have a funding type recorded.":"No grant records integrated in OpenAlex yet for this funder.");
+      return;
+    }
+    const top=g.slice(0,7), pal=["#ffe500","#f1c40f","#e0b000","#b38f00","#8a6f00","#5c4a00","#3d3100"];
+    donut(id,top.map(x=>cap(x.key_display_name||x.key)),top.map(x=>x.count),pal.slice(0,top.length));
+  }catch(e){if(run===RUN)setEmpty(id,"Could not load funding types.");console.error(e);}
+}
+async function renderTopics(f,run){
+  const id="p-topics"; setLink(id,worksLink(f.id,"primary_topic.id"));
+  try{
+    const d=await api("/works?filter=funders.id:"+f.id+"&group_by=primary_topic.id");
+    if(run!==RUN) return;
+    const g=(d.group_by||[]).filter(x=>x.key!=="unknown"&&x.key_display_name&&x.count>0).slice(0,10);
+    if(g.length===0){setEmpty(id,"No funded outputs with topic data in OpenAlex yet.");return;}
+    hbar(id,g.map(x=>x.key_display_name),g.map(x=>x.count));
+  }catch(e){if(run===RUN)setEmpty(id,"Could not load topics.");console.error(e);}
+}
+async function renderInstitutions(f,run){
+  const id="p-institutions"; setLink(id,worksLink(f.id,"authorships.institutions.id"));
+  try{
+    const d=await api("/works?filter=funders.id:"+f.id+"&group_by=authorships.institutions.id");
+    if(run!==RUN) return;
+    const g=(d.group_by||[]).filter(x=>x.key!=="unknown"&&x.key_display_name&&x.count>0).slice(0,10);
+    if(g.length===0){setEmpty(id,"No funded outputs with institution data in OpenAlex yet.");return;}
+    hbar(id,g.map(x=>x.key_display_name),g.map(x=>x.count),GOLDBAR);
+  }catch(e){if(run===RUN)setEmpty(id,"Could not load institutions.");console.error(e);}
+}
+async function renderOA(f,run){
+  const id="p-oa"; setLink(id,worksLink(f.id,"open_access.oa_status"));
+  try{
+    const d=await api("/works?filter=funders.id:"+f.id+"&group_by=open_access.oa_status");
+    if(run!==RUN) return;
+    const g=(d.group_by||[]).filter(x=>x.count>0), order=["gold","green","hybrid","bronze","diamond","closed"];
+    if(g.length===0){setEmpty(id,"No funded outputs in OpenAlex yet.");return;}
+    g.sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key));
+    donut(id,g.map(x=>OA_LABELS[x.key]||cap(x.key)),g.map(x=>x.count),g.map(x=>OA_COLORS[x.key]||"#888"));
+  }catch(e){if(run===RUN)setEmpty(id,"Could not load open-access data.");console.error(e);}
+}
+async function renderCofunders(f,run){
+  const id="p-cofunders"; setLink(id,worksLink(f.id,"funders.id"));
+  try{
+    const d=await api("/works?filter=funders.id:"+f.id+"&group_by=funders.id");
+    if(run!==RUN) return;
+    const g=(d.group_by||[]).filter(x=>x.key!=="unknown"&&!x.key.endsWith(f.id)&&x.count>0).slice(0,10);
+    if(g.length===0){setEmpty(id,"No co-funded outputs in OpenAlex yet.");return;}
+    hbar(id,g.map(x=>x.key_display_name),g.map(x=>x.count),GOLDBAR);
+  }catch(e){if(run===RUN)setEmpty(id,"Could not load co-funders.");console.error(e);}
+}
+
+// ---- hero ----
+function renderHero(f,entity,prov){
+  const works=entity&&entity.works_count!=null?fmt(entity.works_count):"—";
+  document.getElementById("hero-wrap").innerHTML=
+    '<section class="hero"><div class="eyebrow">Funder Intelligence · Powered by OpenAlex</div>'
+    +'<h1>'+(entity?entity.display_name:f.name)+'</h1><div class="sub">'
+    +'<div class="stat"><span class="v">'+f.country+'</span><span class="l">Region</span></div>'
+    +'<div class="stat"><span class="v">'+works+'</span><span class="l">Linked works</span></div>'
+    +'<div class="stat"><span class="v">'+(prov?fmt(prov.total):"…")+'</span><span class="l">Award records</span></div>'
+    +'<div class="stat"><span class="v">'+(prov?fmt(prov.directTotal):"…")+'</span><span class="l">Direct from funder</span></div>'
+    +'</div></section>';
+}
+
+// ---- profile load ----
+async function loadProfile(f){
+  const run=++RUN;
+  currentFunder=f;
+  document.getElementById("splash").style.display="none";
+  document.getElementById("grid").style.display="grid";
+  ["p-completeness","p-fundingtype","p-topics","p-institutions","p-oa","p-cofunders"].forEach(setLoading);
+  renderHero(f,null,null);
+  let prov=null;
+  try{prov=await getProvenance(f.id);}catch(e){console.error(e);}
+  if(run!==RUN) return;
+  renderHero(f,null,prov);
+  api("/funders/"+f.id).then(ent=>{if(run===RUN)renderHero(f,ent,prov);}).catch(()=>{});
+  renderCompleteness(f,run);
+  renderFundingType(f,run);
+  renderTopics(f,run);
+  renderInstitutions(f,run);
+  renderOA(f,run);
+  renderCofunders(f,run);
+}
+// re-render only the awards-based panels (when MODE changes)
+function rerenderAwardsPanels(){
+  if(!currentFunder) return;
+  const run=RUN; // keep same run id; provenance already cached
+  renderHero(currentFunder, null, provCache[currentFunder.id]);
+  api("/funders/"+currentFunder.id).then(ent=>renderHero(currentFunder,ent,provCache[currentFunder.id])).catch(()=>{});
+  setLoading("p-completeness"); setLoading("p-fundingtype");
+  renderCompleteness(currentFunder,run);
+  renderFundingType(currentFunder,run);
+}
+
+// ============ COMPARE TAB ============
+const MEASURES=[
+  {k:"direct_count",label:"Awards ingested directly from funder",kind:"count"},
+  {k:"crossref_count",label:"Crossref-derived award mentions",kind:"count"},
+  {k:"total_count",label:"Total award records",kind:"count"},
+  {k:"direct_share",label:"Direct-ingest share of awards (%)",kind:"pct"},
+  {k:"amount",label:"% of awards with an amount",kind:"pct",metric:"amount"},
+  {k:"pi",label:"% of awards with a lead investigator",kind:"pct",metric:"pi"},
+  {k:"inst",label:"% of awards with an institution",kind:"pct",metric:"inst"},
+  {k:"start",label:"% of awards with a start date",kind:"pct",metric:"start"}
+];
+let cmpLoaded=false;
+
+async function pool(items,n,fn,onProg){
+  let i=0,done=0;
+  async function worker(){while(i<items.length){const idx=i++;try{await fn(items[idx]);}catch(e){}done++;onProg&&onProg(done,items.length);}}
+  await Promise.all(Array.from({length:Math.min(n,items.length)},worker));
+}
+function showProgress(show,done,total,word){
+  const p=document.getElementById("cmp-progress");
+  p.style.display=show?"block":"none";
+  if(show){p.querySelector(".pbar > i").style.width=(total?Math.round(100*done/total):0)+"%";p.querySelector(".ptxt").textContent=(word||"Loading funder data")+" "+done+" / "+total+"…";}
+}
+
+async function loadCompare(measureKey){
+  const run=++CMPRUN;
+  const M=MEASURES.find(m=>m.k===measureKey);
+  // step 1: provenance for all funders
+  const needProv=FUNDERS.filter(f=>!provCache[f.id]);
+  if(needProv.length){showProgress(true,0,needProv.length,"Loading award provenance");await pool(needProv,8,f=>getProvenance(f.id),(d,t)=>showProgress(true,d,t,"Loading award provenance"));}
+  if(run!==CMPRUN) return;
+  // step 2: numerator for pct metrics
+  if(M.kind==="pct"&&M.metric){
+    const c=(numCache[MODE][M.metric]=numCache[MODE][M.metric]||{});
+    const need=FUNDERS.filter(f=>!(f.id in c));
+    if(need.length){showProgress(true,0,need.length,"Measuring "+M.label.toLowerCase());await pool(need,8,f=>metricCount(f.id,M.metric),(d,t)=>showProgress(true,d,t,"Measuring completeness"));}
+  }
+  if(run!==CMPRUN) return;
+  showProgress(false);
+  // compute
+  const rows=FUNDERS.map(f=>{
+    const p=provCache[f.id]||{directTotal:0,crossrefTotal:0,total:0};
+    let v;
+    if(M.k==="direct_count")v=p.directTotal;
+    else if(M.k==="crossref_count")v=p.crossrefTotal;
+    else if(M.k==="total_count")v=p.total;
+    else if(M.k==="direct_share")v=p.total?100*p.directTotal/p.total:0;
+    else{const denom=MODE==="direct"?p.directTotal:p.total;const num=(numCache[MODE][M.metric]||{})[f.id];v=(denom>0&&num!=null)?100*num/denom:0;}
+    return {name:f.short,v};
+  }).sort((a,b)=>b.v-a.v);
+  renderCompareChart(M,rows);
+}
+
+function renderCompareChart(M,rows){
+  const isPct=M.kind==="pct";
+  document.getElementById("cmp-note").textContent = isPct
+    ? "Percentages measured over "+(MODE==="direct"?"awards ingested directly from each funder":"all award records (incl. Crossref-derived)")+". Funders sorted high → low."
+    : "Counts across all OpenAlex award records. Funders sorted high → low.";
+  const wrap=document.querySelector(".cmp-chartwrap");
+  wrap.style.height=(rows.length*26+46)+"px";
+  destroyChart("cmp");
+  charts.cmp=new Chart(document.getElementById("cmp-canvas"),{
+    type:"bar",
+    data:{labels:rows.map(r=>r.name),datasets:[{data:rows.map(r=>r.v),backgroundColor:YELLOW,borderRadius:4,maxBarThickness:18}]},
+    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,
+      layout:{padding:{right:54}},
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:c=>" "+(isPct?Math.round(c.parsed.x)+"%":fmt(c.parsed.x))}},
+        vlabels:{fmt:v=>isPct?Math.round(v)+"%":fmt(v)}},
+      scales:{x:{beginAtZero:true,max:isPct?100:undefined,grid:{color:"#23234a"},ticks:{color:"#8d8db0",font:{size:11},callback:v=>isPct?v+"%":(v>=1000?(v/1000)+"k":v)}},
+              y:{grid:{display:false},ticks:{color:"#d8d8ec",font:{size:11},crossAlign:"far"}}}}
+  });
+}
+// plugin: value labels at bar ends
+Chart.register({id:"vlabels",afterDatasetsDraw(chart,a,opts){
+  if(!opts||!opts.fmt) return;
+  const {ctx}=chart,meta=chart.getDatasetMeta(0);
+  ctx.save();ctx.font="600 11px Inter, sans-serif";ctx.fillStyle="#cfcfe6";ctx.textBaseline="middle";
+  meta.data.forEach((bar,i)=>{const v=chart.data.datasets[0].data[i];if(v>0)ctx.fillText(opts.fmt(v),bar.x+7,bar.y);});
+  ctx.restore();
+}});
+
+// ---- populate selects ----
+const sel=document.getElementById("funder");
+FUNDERS.forEach(f=>{const o=document.createElement("option");o.value=f.id;o.textContent=f.name;sel.appendChild(o);});
+const msel=document.getElementById("measure");
+MEASURES.forEach(m=>{const o=document.createElement("option");o.value=m.k;o.textContent=m.label;msel.appendChild(o);});
+
+// ---- events ----
+sel.addEventListener("change",()=>{
+  const f=FUNDERS.find(x=>x.id===sel.value);
+  if(!f){RUN++;currentFunder=null;document.getElementById("grid").style.display="none";document.getElementById("hero-wrap").innerHTML="";document.getElementById("splash").style.display="block";return;}
+  loadProfile(f);
+});
+msel.addEventListener("change",()=>loadCompare(msel.value));
+
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active");
+  activeTab=t.dataset.tab;
+  document.getElementById("tab-profile").style.display=activeTab==="profile"?"block":"none";
+  document.getElementById("tab-compare").style.display=activeTab==="compare"?"block":"none";
+  if(activeTab==="compare"&&!cmpLoaded){cmpLoaded=true;msel.value=msel.value||"direct_count";loadCompare(msel.value);}
+}));
+
+document.querySelectorAll(".seg-btn").forEach(b=>b.addEventListener("click",()=>{
+  if(b.dataset.mode===MODE) return;
+  document.querySelectorAll(".seg-btn").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  MODE=b.dataset.mode;
+  if(activeTab==="profile") rerenderAwardsPanels();
+  else if(cmpLoaded) loadCompare(msel.value);
+}));
+</script>
+</body>
+</html>

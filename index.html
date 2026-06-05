@@ -260,9 +260,13 @@ const FUNDERS = [
   {name:"South African Medical Research Council (SAMRC)", short:"SAMRC", country:"South Africa", id:"F4320320672"},
   {name:"Swedish Research Council (Vetenskapsrådet)", short:"Swedish Research Council", country:"Sweden", id:"F4320322581"},
   {name:"World Health Organization (WHO)", short:"WHO", country:"Switzerland", id:"F4320307856"},
-  {name:"Wellcome Trust", short:"Wellcome Trust", country:"United Kingdom", id:"F4320311904"},
+  {name:"Wellcome", short:"Wellcome", country:"United Kingdom", id:"F4320311904"},
   {name:"ZonMw", short:"ZonMw", country:"Netherlands", id:"F4320321007"}
 ].sort((a,b)=>a.name.localeCompare(b.name));
+
+// Hardwired display-name overrides (the OpenAlex funder display_name is not yet updated).
+// Remove the F4320311904 entry once OpenAlex renames "Wellcome Trust" -> "Wellcome".
+const DISPLAY_NAME_OVERRIDES={"F4320311904":"Wellcome"};
 
 const OA_COLORS={gold:"#f1c40f",green:"#27ae60",hybrid:"#e67e22",bronze:"#cd7f32",closed:"#7f8c8d",diamond:"#5dade2"};
 const OA_LABELS={gold:"Gold",green:"Green",hybrid:"Hybrid",bronze:"Bronze",closed:"Closed",diamond:"Diamond"};
@@ -461,7 +465,7 @@ function renderHero(f,entity,prov){
   const works=entity&&entity.works_count!=null?fmt(entity.works_count):"—";
   document.getElementById("hero-wrap").innerHTML=
     '<section class="hero"><div class="eyebrow">Funder Intelligence · Powered by OpenAlex</div>'
-    +'<h1>'+(entity?entity.display_name:f.name)+'</h1><div class="sub">'
+    +'<h1>'+(DISPLAY_NAME_OVERRIDES[f.id]||(entity?entity.display_name:f.name))+'</h1><div class="sub">'
     +'<div class="stat"><span class="v">'+f.country+'</span><span class="l">Region</span></div>'
     +'<div class="stat"><span class="v">'+works+'</span><span class="l">Linked works</span></div>'
     +'<div class="stat"><span class="v">'+(prov?fmt(prov.total):"…")+'</span><span class="l">Award records</span></div>'
@@ -503,9 +507,6 @@ function rerenderAwardsPanels(){
 // ============ COMPARE TAB ============
 const MEASURES=[
   {k:"direct_count",label:"Awards ingested directly from funder",kind:"count"},
-  {k:"crossref_count",label:"Crossref-derived award mentions",kind:"count"},
-  {k:"total_count",label:"Total award records",kind:"count"},
-  {k:"direct_share",label:"Direct-ingest share of awards (%)",kind:"pct"},
   {k:"amount",label:"% of awards with an amount",kind:"pct",metric:"amount"},
   {k:"pi",label:"% of awards with a lead investigator",kind:"pct",metric:"pi"},
   {k:"inst",label:"% of awards with an institution",kind:"pct",metric:"inst"},
